@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>VESPERA — Il Canto degli Oni | Prototipo 0.2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0b171b;color:#f5f0df;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.panel{background:linear-gradient(135deg,rgba(8,19,25,.92),rgba(22,35,37,.86));border:1px solid rgba(215,195,145,.4);border-radius:13px;box-shadow:0 8px 28px #0006;backdrop-filter:blur(8px)}
+#brand{position:absolute;top:12px;left:12px;padding:9px 13px;pointer-events:none}#brand strong{display:block;font: bold 19px Georgia,serif;letter-spacing:.2em;color:#e8d5a5}#brand small{font-size:9px;letter-spacing:.14em;color:#c1c6b6}
+#quest{position:absolute;right:12px;top:12px;padding:10px 12px;width:min(245px,48vw);font-size:11px;line-height:1.45}#quest b{display:block;color:#e7c77f;margin-bottom:3px}
+#location{position:absolute;left:12px;bottom:12px;padding:8px 11px;font-size:10px;letter-spacing:.08em}
+#hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);padding:9px 13px;font-size:11px;text-align:center;max-width:85vw}
+#toast{position:absolute;left:50%;top:19%;transform:translateX(-50%);padding:12px 16px;max-width:86vw;text-align:center;font-size:13px;display:none}
+#starter,#battle{position:absolute;inset:0;background:#03090dc9;display:flex;align-items:center;justify-content:center;padding:15px}
+.dialog{width:min(580px,100%);padding:20px}.eyebrow{font-size:10px;letter-spacing:.18em;color:#d4bd7f}.dialog h1{font:26px Georgia,serif;letter-spacing:.12em;margin:5px 0;color:#eadbb5}.desc{font-size:12px;color:#c5cabb;margin:0 0 15px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.card{background:#192c2c;border:1px solid #718477;border-radius:12px;padding:11px 6px;color:#fff;min-height:135px}.card:active,button:active{transform:scale(.97)}.sigil{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;margin:0 auto 8px;font-size:25px;box-shadow:0 0 18px #ffffff18}.card b{display:block;font-size:14px}.card small{font-size:10px;color:#c4cbbd}
+button{font:inherit;cursor:pointer;color:#fff;border:1px solid #cbb77b88;background:#34443a;border-radius:10px;padding:11px 14px}button.primary{background:#806037;border-color:#e3c88a}button:disabled{opacity:.4}
+#controls{position:absolute;right:17px;bottom:28px;display:flex;gap:8px}#controls button{min-width:62px;height:58px;font-size:10px;font-weight:700}
+#joy{position:absolute;left:18px;bottom:23px;width:110px;height:110px;border:1px solid #e6e2cb66;background:#d9e3d522;border-radius:50%;display:none}#stick{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#e8e7d999;border:1px solid #fff9}
+#battle{display:none;background:linear-gradient(180deg,#07141be8,#0b171bf2)}#battle .dialog{max-width:560px}
+.battlefield{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.fighter{padding:12px;background:#172b2b;border:1px solid #71847777;border-radius:12px;min-height:130px}.monster{font-size:43px;text-align:center;margin:3px}.fighter b{display:block;text-align:center}.fighter small{display:block;text-align:center;color:#c5cbbd;font-size:10px}
+.hp{height:8px;background:#35433d;border-radius:9px;overflow:hidden;margin-top:10px}.hp i{display:block;height:100%;background:#8fc77d;width:100%;transition:width .25s}
+#log{padding:10px;background:#101f22;border-radius:9px;font-size:12px;min-height:42px;line-height:1.4;margin-bottom:10px;color:#e6dfc9}
+.moves{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.moves button{font-size:12px}.battle-actions{display:flex;gap:8px;margin-top:8px}.battle-actions button{flex:1}
+@media(pointer:coarse){#joy{display:block}#hint{bottom:145px}#controls{bottom:30px}}
+@media(max-width:420px){#brand strong{font-size:16px}#quest{font-size:10px;width:43vw}.dialog{padding:15px}.dialog h1{font-size:21px}.card{min-height:125px}.card b{font-size:12px}.fighter{padding:8px}.monster{font-size:35px}}
+</style></head>
+<body>
+<div id="game"></div>
+<div id="brand" class="panel"><strong>VESPERA</strong><small>IL CANTO DEGLI ONI · PROTOTIPO 0.2</small></div>
+<div id="quest" class="panel"><b>IL PRIMO PATTO</b><span id="questText">Scegli il tuo compagno. Poi esplora il sentiero e cerca uno Yokai.</span></div>
+<div id="location" class="panel">YOMITSUKI · SENTIERO DI AOI</div>
+<div id="hint" class="panel">WASD / frecce · trascina per ruotare · E per interagire</div>
+<div id="toast" class="panel"></div>
+<div id="joy"><div id="stick"></div></div>
+<div id="controls"><button id="meet">INCONTRO</button><button id="use" class="primary">AZIONE</button><button id="jump">SALTO</button></div>
+
+<div id="starter"><div class="dialog panel">
+ <div class="eyebrow">IL PRIMO LEGAME · YOMITSUKI</div><h1>SCEGLI IL TUO COMPAGNO</h1>
+ <p class="desc">Tre piccoli Yokai attendono di conoscere il mondo degli uomini. Il loro patto non sarà una cattura: sarà una promessa reciproca.</p>
+ <div class="cards">
+  <button class="card" data-kind="kodama"><div class="sigil" style="background:#315c3d;color:#b8e88d">🌿</div><b>KODAMA</b><small>Natura · Tenace</small></button>
+  <button class="card" data-kind="akkon"><div class="sigil" style="background:#61352b;color:#ffb36e">🔥</div><b>AKKON</b><small>Fuoco · Audace</small></button>
+  <button class="card" data-kind="suigen"><div class="sigil" style="background:#244e70;color:#a6e2ff">💧</div><b>SUIGEN</b><small>Acqua · Astuto</small></button>
+ </div>
+</div></div>
+
+<div id="battle"><div class="dialog panel">
+ <div class="eyebrow">INCONTRO SELVATICO · SENTIERO DI AOI</div><h1>UNO YOKAI APPARE</h1>
+ <div class="battlefield">
+  <div class="fighter"><div class="monster" id="enemyIcon">👺</div><b id="enemyName">Kappa errante</b><small id="enemyType">Acqua · Yokai minore</small><div class="hp"><i id="enemyHp"></i></div></div>
+  <div class="fighter"><div class="monster" id="allyIcon">🌿</div><b id="allyName">Kodama</b><small id="allyType">Natura · Compagno</small><div class="hp"><i id="allyHp"></i></div></div>
+ </div>
+ <div id="log">Il Kappa ti osserva con curiosità. Cosa farai?</div>
+ <div class="moves"><button id="move1">Colpo rapido</button><button id="move2">Tecnica Yokai</button></div>
+ <div class="battle-actions"><button id="pact" class="primary">Proponi un patto</button><button id="escape">Fuggi</button></div>
+</div></div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9caeaa);scene.fog=new THREE.Fog(0x9caeaa,25,90);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f0e9,0x35433b,2));const sun=new THREE.DirectionalLight(0xffdfb1,2.1);sun.position.set(-12,22,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const material=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),material(0x506a50));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(5,75),material(0xa28e6c));path.rotation.x=-Math.PI/2;path.position.set(0,.02,-17);scene.add(path);
+function tree(x,z,s=1){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2*s,.34*s,2.7*s,7),material(0x594534));trunk.position.set(x,1.35*s,z);trunk.castShadow=true;scene.add(trunk);for(let j=0;j<3;j++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry((1.5-j*.18)*s,1),material([0x315e48,0x477957,0x638d61][j]));crown.position.set(x+(Math.random()-.5)*.3,2.5*s+j*.7*s,z);crown.castShadow=true;scene.add(crown)}}
+for(let i=0;i<100;i++){let x=(Math.random()-.5)*48,z=-Math.random()*76-1;if(Math.abs(x)<4.2)continue;tree(x,z,.65+Math.random()*.85)}
+// Torii gate, shrine and paper lanterns
+const vermilion=material(0x8e342b),stone=material(0x85877b),gold=new THREE.MeshStandardMaterial({color:0xe8c878,emissive:0x9b6820,emissiveIntensity:1.5});
+for(let x of [-3,3]){let p=new THREE.Mesh(new THREE.CylinderGeometry(.22,.27,5.2,8),vermilion);p.position.set(x,2.6,-47);p.castShadow=true;scene.add(p)}
+for(let y of [4.8,5.35]){let b=new THREE.Mesh(new THREE.BoxGeometry(7.7,.32,.55),vermilion);b.position.set(0,y,-47);scene.add(b)}
+const shrine=new THREE.Group();scene.add(shrine);shrine.position.set(0,0,-39);
+let base=new THREE.Mesh(new THREE.CylinderGeometry(2,2.3,.55,8),stone);base.position.y=.27;shrine.add(base);
+let roof=new THREE.Mesh(new THREE.ConeGeometry(2.6,.9,4),vermilion);roof.position.y=3.1;roof.rotation.y=Math.PI/4;shrine.add(roof);
+for(let x of [-1.35,1.35]){let col=new THREE.Mesh(new THREE.BoxGeometry(.25,2.6,.25),stone);col.position.set(x,1.55,0);shrine.add(col)}
+let orb=new THREE.Mesh(new THREE.OctahedronGeometry(.65),gold);orb.position.set(0,1.8,0);shrine.add(orb);
+// lanterns
+for(let x of [-5,5]){let post=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,2.2,7),material(0x49392e));post.position.set(x,1.1,-19);scene.add(post);let lamp=new THREE.Mesh(new THREE.BoxGeometry(.65,.8,.65),material(0xc87842));lamp.position.set(x,2.25,-19);scene.add(lamp);let light=new THREE.PointLight(0xffa45c,1.2,8);light.position.set(x,2.3,-19);scene.add(light)}
+// player model
+const player=new THREE.Group();scene.add(player);const skin=material(0xe7bd9e),coat=material(0x263e49),cloth=material(0x9b3d31),hair=material(0x25232b),boot=material(0x292d31);
+function mesh(parent,geo,mat,pos,scale){let m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;parent.add(m);return m}
+mesh(player,new THREE.CapsuleGeometry(.4,.9,4,8),coat,[0,1.2,0],[.9,1,.7]);mesh(player,new THREE.SphereGeometry(.36,16,12),skin,[0,2.05,0],[.95,1.08,.9]);mesh(player,new THREE.SphereGeometry(.39,12,10),hair,[0,2.3,-.05],[1,.8,1]);mesh(player,new THREE.BoxGeometry(.16,.65,.15),cloth,[.35,1.38,.2]);
+for(let x of [-.22,.22]){mesh(player,new THREE.CapsuleGeometry(.13,.5,3,6),coat,[x,.42,0]);mesh(player,new THREE.BoxGeometry(.27,.18,.4),boot,[x,.12,.06])}
+player.position.set(0,0,3);
+let companion=new THREE.Group();scene.add(companion);let chosen=null;
+const yokaiInfo={kodama:{name:'Kodama',icon:'🌿',type:'Natura',emoji:'🌿',hp:38,atk:10},akkon:{name:'Akkon',icon:'🔥',type:'Fuoco',emoji:'🔥',hp:34,atk:13},suigen:{name:'Suigen',icon:'💧',type:'Acqua',emoji:'💧',hp:42,atk:9}};
+function buildCompanion(kind){companion.clear();let a=yokaiInfo[kind],c=material(kind==='kodama'?0x9dbb69:kind==='akkon'?0x493936:0x6ab5d0),d=material(kind==='kodama'?0x52854d:kind==='akkon'?0xf08b3d:0x327da5);mesh(companion,new THREE.SphereGeometry(.46,16,12),c,[0,.55,0],[1.1,.85,1]);mesh(companion,new THREE.SphereGeometry(.31,14,10),c,[0,.92,.1],[.9,.9,.8]);for(let x of [-.18,.18])mesh(companion,new THREE.SphereGeometry(.055,8,8),material(0x17232b),[x,.94,.37]);if(kind==='kodama'){for(let i=0;i<3;i++){let l=mesh(companion,new THREE.ConeGeometry(.17,.65,5),d,[(i-1)*.24,1.38,0]);l.rotation.z=(i-1)*-.4}}else if(kind==='akkon'){for(let x of [-.2,.2]){let h=mesh(companion,new THREE.ConeGeometry(.13,.42,6),d,[x,1.25,0]);h.rotation.z=x*.9}mesh(companion,new THREE.ConeGeometry(.14,.45,6),d,[0,.3,-.5])}else{mesh(companion,new THREE.ConeGeometry(.23,.5,6),d,[0,1.25,-.2]).rotation.x=-.5}}
+function toast(s){let t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display='none',2600)}
+document.querySelectorAll('.card').forEach(b=>b.onclick=()=>{chosen=b.dataset.kind;buildCompanion(chosen);document.querySelector('#starter').style.display='none';document.querySelector('#questText').textContent='Il tuo patto è stretto. Cerca uno Yokai selvatico lungo il sentiero.';toast(yokaiInfo[chosen].name+' ha stretto un patto con te.')});
+let yaw=0,pitch=.3,keys={},touchMove={x:0,y:0},battle=false,allyHP=100,enemyHP=100,enemyMax=100,turn=0;
+function startBattle(){if(!chosen){toast('Prima scegli il tuo compagno.');return}if(battle)return;battle=true;allyHP=100;enemyHP=100;enemyMax=100;turn=0;let e={name:'Kappa errante',type:'Acqua · Yokai minore',icon:'🐸'};document.querySelector('#enemyName').textContent=e.name;document.querySelector('#enemyType').textContent=e.type;document.querySelector('#enemyIcon').textContent=e.icon;document.querySelector('#allyName').textContent=yokaiInfo[chosen].name;document.querySelector('#allyType').textContent=yokaiInfo[chosen].type+' · Compagno';document.querySelector('#allyIcon').textContent=yokaiInfo[chosen].icon;document.querySelector('#log').textContent='Un Kappa errante emerge dal ruscello. Ti squadra senza attaccare.';updateHP();document.querySelector('#battle').style.display='flex'}
+function updateHP(){document.querySelector('#allyHp').style.width=allyHP+'%';document.querySelector('#enemyHp').style.width=enemyHP+'%'}
+function endBattle(msg){document.querySelector('#log').textContent=msg;document.querySelectorAll('#battle button').forEach(b=>b.disabled=true);setTimeout(()=>{document.querySelector('#battle').style.display='none';document.querySelectorAll('#battle button').forEach(b=>b.disabled=false);battle=false},1700)}
+function enemyTurn(){if(enemyHP<=0)return;let dmg=8+Math.floor(Math.random()*7);allyHP=Math.max(0,allyHP-dmg);updateHP();document.querySelector('#log').textContent='Il Kappa usa Spruzzo d’acqua! '+dmg+' danni.';if(allyHP<=0){setTimeout(()=>endBattle('Il tuo compagno è esausto. Ti ritiri per curarlo.'),600)}}
+function attack(power,label){if(!battle||enemyHP<=0)return;let dmg=power+Math.floor(Math.random()*5);enemyHP=Math.max(0,enemyHP-dmg);updateHP();document.querySelector('#log').textContent=yokaiInfo[chosen].name+' usa '+label+'! Il Kappa subisce '+dmg+' danni.';if(enemyHP<=0){setTimeout(()=>endBattle('Il Kappa si inchina e fugge tra i canneti. Hai vinto il primo scontro!'),650);document.querySelector('#questText').textContent='Hai superato il tuo primo incontro. Esplora Yomitsuki.'}else setTimeout(enemyTurn,700)}
+document.querySelector('#move1').onclick=()=>attack(9,'Colpo rapido');document.querySelector('#move2').onclick=()=>attack(yokaiInfo[chosen]?.atk||10,'Tecnica Yokai');
+document.querySelector('#pact').onclick=()=>{if(!battle)return;if(enemyHP>65){document.querySelector('#log').textContent='Il Kappa rifiuta il patto: prima dimostra di rispettare la sua forza.';setTimeout(enemyTurn,650)}else{endBattle('Il Kappa accetta il tuo patto! (Nel prototipo: incontro completato.)');document.querySelector('#questText').textContent='Il Kappa ha accettato il tuo patto. Il tuo viaggio continua.'}};
+document.querySelector('#escape').onclick=()=>endBattle('Ti allontani con cautela. Non tutti gli incontri devono finire in battaglia.');
+document.querySelector('#meet').onclick=startBattle;document.querySelector('#use').onclick=()=>{let d=player.position.distanceTo(new THREE.Vector3(0,0,-39));if(d<5)toast('Il sigillo del santuario pulsa. Qualcosa si muove oltre il velo…');else startBattle()};
+document.querySelector('#jump').onclick=()=>player.userData.jump=.01;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')document.querySelector('#use').click()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;let dx=e.clientX-lx,dy=e.clientY-ly;lx=e.clientX;ly=e.clientY;yaw-=dx*.006;pitch=Math.max(.12,Math.min(.6,pitch+dy*.003))});renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+const joy=document.querySelector('#joy'),stick=document.querySelector('#stick');let joyOn=false;joy.addEventListener('pointerdown',e=>{joyOn=true;joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(joyOn)joyMove(e)});function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,l=Math.hypot(dx,dy),m=35;if(l>m){dx=dx/l*m;dy=dy/l*m}stick.style.left=34+dx+'px';stick.style.top=34+dy+'px';touchMove.x=dx/m;touchMove.y=dy/m}function joyEnd(){joyOn=false;touchMove.x=touchMove.y=0;stick.style.left='33px';stick.style.top='33px'}joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(!battle){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touchMove.x,z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+touchMove.y,l=Math.hypot(x,z);if(l>1){x/=l;z/=l}let f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),dir=r.multiplyScalar(x).add(f.multiplyScalar(-z));if(dir.lengthSq()){dir.normalize();player.position.addScaledVector(dir,dt*5);player.rotation.y=Math.atan2(dir.x,dir.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-20,20);player.position.z=THREE.MathUtils.clamp(player.position.z,-59,12);if(player.userData.jump){player.userData.jump+=dt*3.4;if(player.userData.jump>Math.PI){player.userData.jump=0;player.position.y=0}else player.position.y=Math.sin(player.userData.jump)*.8}else player.position.y=0;if(chosen){let target=player.position.clone().add(new THREE.Vector3(-Math.sin(player.rotation.y)*1.25,0,-Math.cos(player.rotation.y)*1.25));companion.position.lerp(target,Math.min(1,dt*5));companion.position.y=.03+Math.sin(clock.elapsedTime*3)*.06;companion.rotation.y=player.rotation.y}}let off=new THREE.Vector3(Math.sin(yaw)*7.5,2.6+pitch*4,Math.cos(yaw)*7.5);camera.position.lerp(player.position.clone().add(off),1-Math.pow(.001,dt));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1.3,0)));orb.rotation.y+=dt*.8;renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
